@@ -1,7 +1,7 @@
 import express from "express";
 import dotenv from "dotenv-safe";
 import cors from 'cors';
-import shoppingRoutes from "./ports/rest/routes/shopping";
+import forumRoutes from "./ports/rest/routes/forums";
 import userRoutes from "./ports/rest/routes/user";
 import dependencies from "./infrastructure/dependencies";
 
@@ -21,7 +21,7 @@ app.use("/healthcheck", (req, res, next) => {
 });
 
 app.use("/user", userRoutes);
-app.use("/shopping", shoppingRoutes);
+app.use("/forums", forumRoutes);
 
 const port = 3000;
 
