@@ -2,7 +2,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 
 export const generateAccessToken = (user: any) => {
-  return jwt.sign({ name: user.userName, role: user.role }, "12345abc", {expiresIn: '15s'});
+  return jwt.sign({ name: user.userName, role: user.role }, "12345abc", {expiresIn: '10m'});
 }
 
 export const generateRefreshToken = (user: any) => {

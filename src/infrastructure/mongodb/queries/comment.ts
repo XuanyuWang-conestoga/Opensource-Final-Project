@@ -1,29 +1,42 @@
-import { IComment } from '../models/comment';
+import { IComment, comments, generateCommentId } from '../mockDb';
 
 export class CommentQueries {
   static async createComment(commentData: { postId: string; content: string; author: string }): Promise<IComment> {
-    const Comment = require('../models/comment').default;
-    const comment = new Comment(commentData);
-    return await comment.save();
+    const newComment: IComment = {
+      _id: generateCommentId(),
+      postId: commentData.postId,
+      content: commentData.content,
+      author: commentData.author,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    comments.push(newComment);
+    return newComment;
   }
 
   static async getCommentsByPostId(postId: string): Promise<IComment[]> {
-    const Comment = require('../models/comment').default;
-    return await Comment.find({ postId }).sort({ createdAt: 1 });
+    return comments.filter(comment => comment.postId === postId)
+                   .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   }
 
   static async getCommentById(id: string): Promise<IComment | null> {
-    const Comment = require('../models/comment').default;
-    return await Comment.findById(id);
+    return comments.find(comment => comment._id === id) || null;
   }
 
   static async updateComment(id: string, updateData: Partial<IComment>): Promise<IComment | null> {
-    const Comment = require('../models/comment').default;
-    return await Comment.findByIdAndUpdate(id, { ...updateData, updatedAt: new Date() }, { new: true });
+    const commentIndex = comments.findIndex(comment => comment._id === id);
+    if (commentIndex === -1) return null;
+
+    comments[commentIndex] = { ...comments[commentIndex], ...updateData, updatedAt: new Date() };
+    return comments[commentIndex];
   }
 
   static async deleteComment(id: string): Promise<IComment | null> {
-    const Comment = require('../models/comment').default;
-    return await Comment.findByIdAndDelete(id);
+    const commentIndex = comments.findIndex(comment => comment._id === id);
+    if (commentIndex === -1) return null;
+
+    const deletedComment = comments[commentIndex];
+    comments.splice(commentIndex, 1);
+    return deletedComment;
   }
 }

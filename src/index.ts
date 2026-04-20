@@ -3,8 +3,7 @@ import dotenv from "dotenv-safe";
 import cors from 'cors';
 import forumRoutes from "./ports/rest/routes/forums";
 import userRoutes from "./ports/rest/routes/user";
-import dependencies from "./infrastructure/dependencies";
-
+import adminRoutes from './ports/rest/routes/admin';
 const app = express();
 app.use(express.urlencoded({extended: false}));
 app.use(cors())
@@ -12,8 +11,8 @@ app.use(express.json());
 
 dotenv.config(); //allows environment variables to be accessed.
 
-const {mongoDbClient} = dependencies;
-mongoDbClient.ConnectToDb();
+// Mock database connection
+console.log('Mock database connected successfully');
 
 // Health check
 app.use("/healthcheck", (req, res, next) => {
@@ -22,6 +21,7 @@ app.use("/healthcheck", (req, res, next) => {
 
 app.use("/user", userRoutes);
 app.use("/forums", forumRoutes);
+app.use("/admin", adminRoutes);
 
 const port = 3000;
 

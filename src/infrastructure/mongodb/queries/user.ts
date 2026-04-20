@@ -1,19 +1,23 @@
-import { IUser } from '../models/user';
+import { IUser, users, generateUserId } from '../mockDb';
 
 export class UserQueries {
   static async createUser(userData: { userName: string; userPassword: string; role?: 'user' | 'superuser' }): Promise<IUser> {
-    const User = require('../models/user').default;
-    const user = new User(userData);
-    return await user.save();
+    const newUser: IUser = {
+      _id: generateUserId(),
+      userName: userData.userName,
+      userPassword: userData.userPassword,
+      role: userData.role || 'user',
+      createdAt: new Date()
+    };
+    users.push(newUser);
+    return newUser;
   }
 
   static async findUserByUsername(userName: string): Promise<IUser | null> {
-    const User = require('../models/user').default;
-    return await User.findOne({ userName });
+    return users.find(user => user.userName === userName) || null;
   }
 
   static async findAllUsers(): Promise<IUser[]> {
-    const User = require('../models/user').default;
-    return await User.find({});
+    return [...users];
   }
 }

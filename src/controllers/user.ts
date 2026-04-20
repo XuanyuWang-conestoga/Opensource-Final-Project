@@ -3,12 +3,14 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { generateAccessToken, generateRefreshToken } from '../ports/rest/middleware/authentication';
 import { UserQueries } from '../infrastructure/mongodb/queries/user';
+import { log } from 'console';
 
 let refreshTokenDb: string[] = [];
 
 const createUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userName = req.body.userName;
+    console.log('Creating user with username:', userName);
     const userPassword = req.body.userPassword;
     const role = req.body.role || 'user';
 
@@ -33,7 +35,7 @@ const createUser = async (req: Request, res: Response, next: NextFunction) => {
 const loginJwt = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await UserQueries.findUserByUsername(req.body.userName);
-
+    console.log('User found:', user);
     if (!user) {
       return res.status(401).json({ message: 'Invalid username or password.' });
     }

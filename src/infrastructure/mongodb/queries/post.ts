@@ -1,46 +1,57 @@
-import { IPost } from '../models/post';
+import { IPost, posts, generatePostId } from '../mockDb';
 
 export class PostQueries {
   static async createPost(postData: { title: string; content: string; author: string }): Promise<IPost> {
-    const Post = require('../models/post').default;
-    const post = new Post(postData);
-    return await post.save();
+    const newPost: IPost = {
+      _id: generatePostId(),
+      title: postData.title,
+      content: postData.content,
+      author: postData.author,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      likeCount: 0,
+      likedBy: []
+    };
+    posts.push(newPost);
+    return newPost;
   }
 
   static async getAllPosts(): Promise<IPost[]> {
-    const Post = require('../models/post').default;
-    return await Post.find({}).sort({ createdAt: -1 });
+    return [...posts].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
   static async getPostById(id: string): Promise<IPost | null> {
-    const Post = require('../models/post').default;
-    return await Post.findById(id);
+    return posts.find(post => post._id === id) || null;
   }
 
   static async updatePost(id: string, updateData: Partial<IPost>): Promise<IPost | null> {
-    const Post = require('../models/post').default;
-    return await Post.findByIdAndUpdate(id, { ...updateData, updatedAt: new Date() }, { new: true });
+    const postIndex = posts.findIndex(post => post._id === id);
+    if (postIndex === -1) return null;
+
+    posts[postIndex] = { ...posts[postIndex], ...updateData, updatedAt: new Date() };
+    return posts[postIndex];
   }
 
   static async deletePost(id: string): Promise<IPost | null> {
-    const Post = require('../models/post').default;
-    return await Post.findByIdAndDelete(id);
+    const postIndex = posts.findIndex(post => post._id === id);
+    if (postIndex === -1) return null;
+
+    const deletedPost = posts[postIndex];
+    posts.splice(postIndex, 1);
+    return deletedPost;
   }
 
-
   static async likePost(postId: string, userName: string): Promise<IPost | null> {
-    const Post = require('../models/post').default;
-    const post = await Post.findById(postId);
+    const post = posts.find(p => p._id === postId);
     if (!post) return null;
 
     if (post.likedBy.includes(userName)) {
-        post.likeCount -= 1;
-        post.likedBy = post.likedBy.filter((user) => user !== userName);
+      post.likeCount -= 1;
+      post.likedBy = post.likedBy.filter(user => user !== userName);
+    } else {
+      post.likeCount += 1;
+      post.likedBy.push(userName);
     }
-    else {
-        post.likeCount += 1;
-        post.likedBy.push(userName);
-    }
-    return await post.save();
+    return post;
   }
 }
