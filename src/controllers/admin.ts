@@ -1,4 +1,3 @@
-// src/controllers/admin.ts
 import { Request, Response } from 'express';
 import { AdminQueries } from '../infrastructure/mongodb/queries/admin';
 

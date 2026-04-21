@@ -9,12 +9,10 @@ app.use(express.urlencoded({extended: false}));
 app.use(cors())
 app.use(express.json());
 
-dotenv.config(); //allows environment variables to be accessed.
+dotenv.config();
 
-// Mock database connection
 console.log('Mock database connected successfully');
 
-// Health check
 app.use("/healthcheck", (req, res, next) => {
   res.status(200).json({ message: "Successful" });
 });

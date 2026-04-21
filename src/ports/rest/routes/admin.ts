@@ -1,4 +1,3 @@
-// src/ports/rest/routes/admin.ts
 import express from 'express';
 import { authenticateToken, authorizeSuperUser } from '../middleware/authentication';
 import adminController from '../../../controllers/admin';

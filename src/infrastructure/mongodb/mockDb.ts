@@ -1,4 +1,3 @@
-// Simple mock database using arrays
 export interface IUser {
   _id: string;
   userName: string;
