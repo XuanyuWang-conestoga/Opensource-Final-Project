@@ -1,20 +1,23 @@
 import express from "express";
 import { authenticateToken } from '../middleware/authentication';
-import forumController from '../../../controllers/forum';
+import forumHandler from '../../../infrastructure/forumHandler';
 
 const router = express.Router();
 
-// Posts routes
-router.post("/posts", authenticateToken, forumController.createPost);
-router.get("/posts", forumController.getAllPosts);
-router.get("/posts/:id", forumController.getPostById);
-router.put("/posts/:id", authenticateToken, forumController.updatePost);
-router.delete("/posts/:id", authenticateToken, forumController.deletePost);
+// Posts Routes
+router.post("/posts", authenticateToken, forumHandler.createPost);
+router.get("/posts", forumHandler.getAllPosts);
+router.get("/posts/:id", forumHandler.getPostById);
+router.put("/posts/:id", authenticateToken, forumHandler.updatePost);
+router.delete("/posts/:id", authenticateToken, forumHandler.deletePost);
 
-// Comments routes
-router.post("/comments", authenticateToken, forumController.createComment);
-router.get("/posts/:postId/comments", forumController.getCommentsByPost);
-router.put("/comments/:id", authenticateToken, forumController.updateComment);
-router.delete("/comments/:id", authenticateToken, forumController.deleteComment);
-router.post("/posts/:id/like", authenticateToken, forumController.likePost);
+// Comments Routes
+router.post("/comments", authenticateToken, forumHandler.createComment);
+router.get("/posts/:postId/comments", forumHandler.getCommentsByPost);
+router.put("/comments/:id", authenticateToken, forumHandler.updateComment);
+router.delete("/comments/:id", authenticateToken, forumHandler.deleteComment);
+
+// Interactions Routes
+router.post("/posts/:id/like", authenticateToken, forumHandler.likePost);
+
 export = router;

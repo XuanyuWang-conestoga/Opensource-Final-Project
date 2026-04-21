@@ -1,24 +1,22 @@
-import { Request, Response } from 'express';
-import adminController from '../admin';
+import adminController from '../../controllers/admin';
 import { AdminQueries } from '../../infrastructure/mongodb/queries/admin';
 
 jest.mock('../../infrastructure/mongodb/queries/admin');
 
-const mockResponse = () => {
-  const res: any = {};
-  res.status = jest.fn().mockReturnValue(res);
-  res.json = jest.fn().mockReturnValue(res);
-  return res;
-};
+describe('Admin Controller (Pure Logic)', () => {
+  beforeEach(() => { jest.clearAllMocks(); });
 
-describe('Admin Controller', () => {
-  it('should get stats (100% coverage)', async () => {
-    const req = {} as Request;
-    const res = mockResponse();
-    (AdminQueries.getSiteStatistics as jest.Mock).mockResolvedValue({ totalUsers: 1 });
+  it('should get stats successfully', async () => {
+    const mockStats = { totalUsers: 10 };
+    (AdminQueries.getSiteStatistics as jest.Mock).mockResolvedValue(mockStats);
 
-    await adminController.getStatistics(req, res);
+    const result = await adminController.getStatistics();
+    expect(result).toEqual(mockStats);
+  });
 
-    expect(res.status).toHaveBeenCalledWith(200);
+  it('should throw NOT_FOUND if stats are null', async () => {
+    (AdminQueries.getSiteStatistics as jest.Mock).mockResolvedValue(null);
+
+    await expect(adminController.getStatistics()).rejects.toThrow('NOT_FOUND: Statistics not available');
   });
 });

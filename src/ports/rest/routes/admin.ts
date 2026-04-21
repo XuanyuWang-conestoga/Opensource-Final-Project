@@ -1,9 +1,9 @@
 import express from 'express';
 import { authenticateToken, authorizeSuperUser } from '../middleware/authentication';
-import adminController from '../../../controllers/admin';
+import adminHandler from '../../../infrastructure/adminHandler';
 
 const router = express.Router();
 
-router.get('/stats', authenticateToken, authorizeSuperUser, adminController.getStatistics);
+router.get('/stats', authenticateToken, authorizeSuperUser, adminHandler.getStatistics);
 
 export = router;

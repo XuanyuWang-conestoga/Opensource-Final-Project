@@ -1,5 +1,5 @@
-import { Request, Response } from 'express';
-import userController from '../user';
+// tests/controllers/user.test.ts
+import userController from '../../controllers/user';
 import { UserQueries } from '../../infrastructure/mongodb/queries/user';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
@@ -10,149 +10,90 @@ jest.mock('bcrypt');
 jest.mock('jsonwebtoken');
 jest.mock('../../ports/rest/middleware/authentication');
 
-const mockResponse = () => {
-  const res: any = {};
-  res.status = jest.fn().mockReturnValue(res);
-  res.json = jest.fn().mockReturnValue(res);
-  res.sendStatus = jest.fn().mockReturnValue(res);
-  return res;
-};
-
-describe('User Controller - 100% Line Coverage', () => {
-  beforeAll(() => {
-    jest.spyOn(console, 'log').mockImplementation(() => {});
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-  });
-
+describe('User Controller (Pure Logic) - 100% Line Coverage', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
-  // createUser
+  it('createUser - missing fields throws BAD_REQUEST', async () => {
+    await expect(userController.createUser('', '')).rejects.toThrow('BAD_REQUEST');
+  });
+
   it('createUser - success', async () => {
-    const res = mockResponse();
     (bcrypt.genSalt as jest.Mock).mockResolvedValue('salt');
     (bcrypt.hash as jest.Mock).mockResolvedValue('hash');
-    (UserQueries.createUser as jest.Mock).mockResolvedValue({ userName: 'u', role: 'r' });
-    await userController.createUser({ body: {} } as any, res, jest.fn());
-    expect(res.status).toHaveBeenCalledWith(201);
+    (UserQueries.createUser as jest.Mock).mockResolvedValue({ userName: 'jimmy', role: 'user' });
+
+    const result = await userController.createUser('jimmy', 'pass');
+    expect(result).toEqual({ userName: 'jimmy', role: 'user' });
   });
 
-  it('createUser - catch error', async () => {
-    const res = mockResponse();
-    (bcrypt.genSalt as jest.Mock).mockRejectedValue(new Error('err'));
-    await userController.createUser({ body: {} } as any, res, jest.fn());
-    expect(res.status).toHaveBeenCalledWith(500);
-  });
-
-  // loginJwt
-  it('loginJwt - user not found', async () => {
-    const res = mockResponse();
+  it('loginJwt - user not found throws UNAUTHORIZED', async () => {
     (UserQueries.findUserByUsername as jest.Mock).mockResolvedValue(null);
-    await userController.loginJwt({ body: {} } as any, res, jest.fn());
-    expect(res.status).toHaveBeenCalledWith(401);
+    await expect(userController.loginJwt('user', 'pass')).rejects.toThrow('UNAUTHORIZED');
   });
 
-  it('loginJwt - invalid password', async () => {
-    const res = mockResponse();
-    (UserQueries.findUserByUsername as jest.Mock).mockResolvedValue({ userPassword: 'a' });
+  it('loginJwt - wrong password throws UNAUTHORIZED', async () => {
+    (UserQueries.findUserByUsername as jest.Mock).mockResolvedValue({ userPassword: 'hashed' });
     (bcrypt.compare as jest.Mock).mockResolvedValue(false);
-    await userController.loginJwt({ body: {} } as any, res, jest.fn());
-    expect(res.status).toHaveBeenCalledWith(401);
+    await expect(userController.loginJwt('user', 'wrong')).rejects.toThrow('UNAUTHORIZED');
   });
 
-  it('loginJwt - success (and pushes token)', async () => {
-    const res = mockResponse();
-    (UserQueries.findUserByUsername as jest.Mock).mockResolvedValue({ userPassword: 'a' });
+  it('loginJwt - success (and pushes token to DB)', async () => {
+    (UserQueries.findUserByUsername as jest.Mock).mockResolvedValue({ userPassword: 'hashed' });
     (bcrypt.compare as jest.Mock).mockResolvedValue(true);
-    (authMiddleware.generateAccessToken as jest.Mock).mockReturnValue('acc');
+    (authMiddleware.generateAccessToken as jest.Mock).mockReturnValue('access');
     (authMiddleware.generateRefreshToken as jest.Mock).mockReturnValue('mock_refresh_token');
-    await userController.loginJwt({ body: {} } as any, res, jest.fn());
-    expect(res.json).toHaveBeenCalled();
+
+    const result = await userController.loginJwt('user', 'pass');
+    expect(result).toEqual({ accessToken: 'access', refreshToken: 'mock_refresh_token' });
   });
 
-  it('loginJwt - catch error', async () => {
-    const res = mockResponse();
-    (UserQueries.findUserByUsername as jest.Mock).mockRejectedValue(new Error('err'));
-    await userController.loginJwt({ body: {} } as any, res, jest.fn());
-    expect(res.status).toHaveBeenCalledWith(500);
-  });
-
-  // getAllUsers
   it('getAllUsers - success', async () => {
-    const res = mockResponse();
-    (UserQueries.findAllUsers as jest.Mock).mockResolvedValue([{ userName: 'u', role: 'r', createdAt: new Date() }]);
-    await userController.getAllUsers({} as any, res, jest.fn());
-    expect(res.status).toHaveBeenCalledWith(200);
+    const mockDate = new Date();
+    (UserQueries.findAllUsers as jest.Mock).mockResolvedValue([{ userName: 'jimmy', role: 'user', createdAt: mockDate, userPassword: 'hidden' }]);
+    
+    const result = await userController.getAllUsers();
+    expect(result).toEqual([{ userName: 'jimmy', role: 'user', createdAt: mockDate }]);
   });
 
-  it('getAllUsers - catch error', async () => {
-    const res = mockResponse();
-    (UserQueries.findAllUsers as jest.Mock).mockRejectedValue(new Error('err'));
-    await userController.getAllUsers({} as any, res, jest.fn());
-    expect(res.status).toHaveBeenCalledWith(500);
+  it('checkUserAuthenticated - missing user throws UNAUTHORIZED', () => {
+    expect(() => userController.checkUserAuthenticated(null)).toThrow('UNAUTHORIZED');
   });
 
-  // checkUserAuthenticated
-  it('checkUserAuthenticated - success', async () => {
-    const res = mockResponse();
-    await userController.checkUserAuthenticated({ user: {} } as any, res, jest.fn());
-    expect(res.json).toHaveBeenCalled();
+  it('checkUserAuthenticated - success', () => {
+    const result = userController.checkUserAuthenticated({ name: 'jimmy' });
+    expect(result.message).toBe('user has access');
   });
 
-  it('checkUserAuthenticated - catch error', async () => {
-    const res = mockResponse();
-    // 强制报错来触发 catch
-    const reqWithGetterError = { get user() { throw new Error('err'); } };
-    await userController.checkUserAuthenticated(reqWithGetterError as any, res, jest.fn());
-    expect(res.status).toHaveBeenCalledWith(500);
+  it('refreshToken - missing token throws UNAUTHORIZED', () => {
+    expect(() => userController.refreshToken('')).toThrow('UNAUTHORIZED');
   });
 
-  // refreshToken
-  it('refreshToken - missing token', async () => {
-    const res = mockResponse();
-    await userController.refreshToken({ body: {} } as any, res, jest.fn());
-    expect(res.sendStatus).toHaveBeenCalledWith(401);
+  it('refreshToken - token not in DB throws FORBIDDEN', () => {
+    expect(() => userController.refreshToken('fake_token')).toThrow('FORBIDDEN');
   });
 
-  it('refreshToken - token not in db', async () => {
-    const res = mockResponse();
-    await userController.refreshToken({ body: { token: 'invalid' } } as any, res, jest.fn());
-    expect(res.sendStatus).toHaveBeenCalledWith(403);
+  it('refreshToken - jwt verify fails throws FORBIDDEN', () => {
+    (jwt.verify as jest.Mock).mockImplementation(() => { throw new Error('invalid'); });
+    expect(() => userController.refreshToken('mock_refresh_token')).toThrow('FORBIDDEN');
   });
 
-  it('refreshToken - jwt verify error', async () => {
-    const res = mockResponse();
-    // 使用之前 loginJwt 测试中注入的 'mock_refresh_token'
-    (jwt.verify as jest.Mock).mockImplementation((token, secret, cb) => cb(new Error('err'), null));
-    await userController.refreshToken({ body: { token: 'mock_refresh_token' } } as any, res, jest.fn());
-    expect(res.sendStatus).toHaveBeenCalledWith(403);
+  it('refreshToken - success', () => {
+    (jwt.verify as jest.Mock).mockReturnValue({ name: 'jimmy' });
+    (authMiddleware.generateAccessToken as jest.Mock).mockReturnValue('new_access');
+    
+    const result = userController.refreshToken('mock_refresh_token');
+    expect(result).toEqual({ accessToken: 'new_access' });
   });
 
-  it('refreshToken - success', async () => {
-    const res = mockResponse();
-    (jwt.verify as jest.Mock).mockImplementation((token, secret, cb) => cb(null, {}));
-    (authMiddleware.generateAccessToken as jest.Mock).mockReturnValue('new_acc');
-    await userController.refreshToken({ body: { token: 'mock_refresh_token' } } as any, res, jest.fn());
-    expect(res.json).toHaveBeenCalledWith({ accessToken: 'new_acc' });
+  it('logout - handles missing token gracefully', () => {
+    const result = userController.logout('');
+    expect(result).toBe(true);
   });
 
-  it('refreshToken - catch error', async () => {
-    const res = mockResponse();
-    const reqWithGetterError = { get body() { throw new Error('err'); } };
-    await userController.refreshToken(reqWithGetterError as any, res, jest.fn());
-    expect(res.status).toHaveBeenCalledWith(500);
-  });
+  it('logout - removes token from DB successfully', () => {
+    const result = userController.logout('mock_refresh_token');
+    expect(result).toBe(true);
 
-  // logout
-  it('logout - success', async () => {
-    const res = mockResponse();
-    await userController.logout({ body: { token: 'mock_refresh_token' } } as any, res, jest.fn());
-    expect(res.sendStatus).toHaveBeenCalledWith(204);
-  });
-
-  it('logout - catch error', async () => {
-    const res = mockResponse();
-    const reqWithGetterError = { get body() { throw new Error('err'); } };
-    await userController.logout(reqWithGetterError as any, res, jest.fn());
-    expect(res.status).toHaveBeenCalledWith(500);
+    expect(() => userController.refreshToken('mock_refresh_token')).toThrow('FORBIDDEN');
   });
 });
